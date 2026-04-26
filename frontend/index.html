@@ -147,6 +147,8 @@
     </div>
 
     <script>
+        const API_BASE_URL = window.location.protocol === 'file:' ? 'http://localhost:3000' : window.location.origin;
+        const API_PATH = `${API_BASE_URL}/api`;
         let colaboradores = [];
         let departamentos = [];
 
@@ -158,7 +160,7 @@
 
         async function carregarDepartamentos() {
             try {
-                const response = await fetch('http://localhost:3000/api/departamentos');
+                const response = await fetch(`${API_PATH}/departamentos`);
                 if (response.ok) {
                     departamentos = await response.json();
                     const select = document.getElementById('departamento');
@@ -186,7 +188,7 @@
             }
 
             try {
-                const response = await fetch('http://localhost:3000/api/colaboradores', {
+                const response = await fetch(`${API_PATH}/colaboradores`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ nome, cargo, salario, id_departamento: id_departamento || null })
@@ -218,7 +220,7 @@
             listDiv.innerHTML = '<p class="loading">Carregando colaboradores...</p>';
 
             try {
-                const response = await fetch('http://localhost:3000/api/colaboradores');
+                const response = await fetch(`${API_PATH}/colaboradores`);
                 if (response.ok) {
                     colaboradores = await response.json();
                     if (colaboradores.colaboradores && colaboradores.colaboradores.length > 0) {
@@ -275,7 +277,7 @@
         async function deletarColaborador(id) {
             if (confirm('Tem certeza que deseja deletar este colaborador?')) {
                 try {
-                    const response = await fetch(`http://localhost:3000/api/colaboradores/${id}`, {
+                    const response = await fetch(`${API_PATH}/colaboradores/${id}`, {
                         method: 'DELETE'
                     });
                     if (response.ok) {

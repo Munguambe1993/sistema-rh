@@ -102,7 +102,20 @@ Para executar testes (quando implementados):
 npm test
 ```
 
-## 📚 Tecnologias Utilizadas
+## � Deploy
+
+Para hospedar online, use um serviço como Railway, Heroku ou Vercel.
+
+Passos gerais:
+1. Crie um repositório no GitHub e envie seu código.
+2. No Railway, crie um novo projeto a partir do repositório GitHub.
+3. Configure as variáveis de ambiente do banco (`DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `PORT`).
+4. O backend será executado com `npm start` e o frontend poderá consumir a API pelo mesmo domínio se estiver hospedado junto.
+
+### Observação
+O frontend já está configurado para usar `http://localhost:3000` localmente e `window.location.origin` em deploy.
+
+## �📚 Tecnologias Utilizadas
 
 - **Backend**: Node.js, Express.js
 - **Banco**: PostgreSQL
