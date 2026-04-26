@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de RH - Gerenciamento de Colaboradores</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #007bff;
+            margin-bottom: 30px;
+        }
+        .form-section, .list-section {
+            margin-bottom: 40px;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #545b62;
+        }
+        .btn-danger {
+            background-color: #dc3545;
+        }
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        #status {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .success {
+            color: green;
+        }
+        .error {
+            color: red;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+        }
+        .actions {
+            white-space: nowrap;
+        }
+        .loading {
+            text-align: center;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sistema de Gerenciamento de Recursos Humanos</h1>
+
+        <div class="form-section">
+            <h2>Cadastrar Novo Colaborador</h2>
+            <div class="form-group">
+                <label for="nome">Nome do Colaborador *</label>
+                <input type="text" id="nome" placeholder="Ex: João Silva" required>
+            </div>
+            <div class="form-group">
+                <label for="cargo">Cargo *</label>
+                <input type="text" id="cargo" placeholder="Ex: Analista de RH" required>
+            </div>
+            <div class="form-group">
+                <label for="salario">Salário *</label>
+                <input type="number" id="salario" step="0.01" placeholder="Ex: 5000.00" required>
+            </div>
+            <div class="form-group">
+                <label for="departamento">Departamento</label>
+                <select id="departamento">
+                    <option value="">Selecione um departamento</option>
+                </select>
+            </div>
+            <button onclick="salvarColaborador()">Cadastrar Colaborador</button>
+            <div id="status"></div>
+        </div>
+
+        <div class="list-section">
+            <h2>Lista de Colaboradores</h2>
+            <button onclick="carregarColaboradores()" class="btn-secondary">Atualizar Lista</button>
+            <div id="colaboradoresList">
+                <p class="loading">Carregando colaboradores...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let colaboradores = [];
+        let departamentos = [];
+
+        // Carregar dados ao iniciar
+        window.onload = function() {
+            carregarDepartamentos();
+            carregarColaboradores();
+        };
+
+        async function carregarDepartamentos() {
+            try {
+                const response = await fetch('http://localhost:3000/api/departamentos');
+                if (response.ok) {
+                    departamentos = await response.json();
+                    const select = document.getElementById('departamento');
+                    select.innerHTML = '<option value="">Selecione um departamento</option>';
+                    departamentos.forEach(dept => {
+                        select.innerHTML += `<option value="${dept.id}">${dept.nome}</option>`;
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao carregar departamentos:', error);
+            }
+        }
+
+        async function salvarColaborador() {
+            const nome = document.getElementById('nome').value.trim();
+            const cargo = document.getElementById('cargo').value.trim();
+            const salario = parseFloat(document.getElementById('salario').value);
+            const id_departamento = document.getElementById('departamento').value;
+            const statusDiv = document.getElementById('status');
+
+            if (!nome || !cargo || isNaN(salario) || salario <= 0) {
+                statusDiv.className = 'error';
+                statusDiv.innerText = "Preencha todos os campos obrigatórios corretamente!";
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:3000/api/colaboradores', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nome, cargo, salario, id_departamento: id_departamento || null })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    statusDiv.className = 'success';
+                    statusDiv.innerText = "✅ " + data.mensagem;
+                    // Limpar formulário
+                    document.getElementById('nome').value = '';
+                    document.getElementById('cargo').value = '';
+                    document.getElementById('salario').value = '';
+                    document.getElementById('departamento').value = '';
+                    // Recarregar lista
+                    carregarColaboradores();
+                } else {
+                    statusDiv.className = 'error';
+                    statusDiv.innerText = "❌ " + (data.erro || "Erro ao cadastrar");
+                }
+            } catch (error) {
+                statusDiv.className = 'error';
+                statusDiv.innerText = "❌ Erro ao conectar com o servidor!";
+            }
+        }
+
+        async function carregarColaboradores() {
+            const listDiv = document.getElementById('colaboradoresList');
+            listDiv.innerHTML = '<p class="loading">Carregando colaboradores...</p>';
+
+            try {
+                const response = await fetch('http://localhost:3000/api/colaboradores');
+                if (response.ok) {
+                    colaboradores = await response.json();
+                    if (colaboradores.colaboradores && colaboradores.colaboradores.length > 0) {
+                        let html = `
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>Cargo</th>
+                                        <th>Salário</th>
+                                        <th>Departamento</th>
+                                        <th>Data Admissão</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                        `;
+                        colaboradores.colaboradores.forEach(colab => {
+                            const deptNome = departamentos.find(d => d.id == colab.id_departamento)?.nome || 'N/A';
+                            html += `
+                                <tr>
+                                    <td>${colab.id}</td>
+                                    <td>${colab.nome}</td>
+                                    <td>${colab.cargo}</td>
+                                    <td>R$ ${parseFloat(colab.salario).toFixed(2)}</td>
+                                    <td>${deptNome}</td>
+                                    <td>${new Date(colab.data_admissao).toLocaleDateString('pt-BR')}</td>
+                                    <td class="actions">
+                                        <button onclick="editarColaborador(${colab.id})">Editar</button>
+                                        <button onclick="deletarColaborador(${colab.id})" class="btn-danger">Deletar</button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                        html += '</tbody></table>';
+                        listDiv.innerHTML = html;
+                    } else {
+                        listDiv.innerHTML = '<p>Nenhum colaborador cadastrado.</p>';
+                    }
+                } else {
+                    listDiv.innerHTML = '<p class="error">Erro ao carregar colaboradores.</p>';
+                }
+            } catch (error) {
+                listDiv.innerHTML = '<p class="error">Erro ao conectar com o servidor.</p>';
+            }
+        }
+
+        function editarColaborador(id) {
+            // Implementar edição (simplificada: alert por enquanto)
+            alert('Funcionalidade de edição em desenvolvimento. ID: ' + id);
+        }
+
+        async function deletarColaborador(id) {
+            if (confirm('Tem certeza que deseja deletar este colaborador?')) {
+                try {
+                    const response = await fetch(`http://localhost:3000/api/colaboradores/${id}`, {
+                        method: 'DELETE'
+                    });
+                    if (response.ok) {
+                        alert('Colaborador deletado com sucesso!');
+                        carregarColaboradores();
+                    } else {
+                        alert('Erro ao deletar colaborador.');
+                    }
+                } catch (error) {
+                    alert('Erro ao conectar com o servidor.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
